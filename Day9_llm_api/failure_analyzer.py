@@ -18,9 +18,9 @@ SYSTEM_PROMPT = (
 )
 
 FAILED_TASKS = [
-    {"task_name": "下载销售报表", "error": "Timeout waiting for element: #export-btn", "duration": 30},
-    {"task_name": "更新数据库", "error": "Connection refused: 10.0.0.5:3306", "duration": 5},
-    {"task_name": "发送邮件", "error": "Authentication failed: invalid credentials", "duration": 2},
+    {"task_name": "下载销售报表", "error": "Timeout waiting for element: #export-btn", "duration_seconds": 30},
+    {"task_name": "更新数据库", "error": "Connection refused: 10.0.0.5:3306", "duration_seconds": 5},
+    {"task_name": "发送邮件", "error": "Authentication failed: invalid credentials", "duration_seconds": 2},
 ]
 
 
@@ -30,7 +30,7 @@ def validate(result: dict | None) -> bool:
     required = ("cause", "severity", "suggestion")
     if not all(key in result for key in required):
         return False
-    return result["severity"] in ("low", "medium", "high")
+    return result["severity"] in ("low", "medium",  "high")
 
 
 def analyze_failure(client: OpenAI, task: dict) -> dict | None:
