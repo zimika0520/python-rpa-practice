@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+from dotenv import load_dotenv
 
 import openai
 from openai import OpenAI
@@ -30,10 +31,10 @@ def validate(result: dict | None) -> bool:
     required = ("cause", "severity", "suggestion")
     if not all(key in result for key in required):
         return False
-    return result["severity"] in ("low", "medium",  "high")
+    return result["severity"] in ("low", "medium","high")
 
 
-def analyze_failure(client: OpenAI, task: dict) -> dict | None:
+def analyze_failure(client: OpenAI, task: dict) -> dict| None:
     try:
         response = client.chat.completions.create(
             model=MODEL,
@@ -54,12 +55,11 @@ def analyze_failure(client: OpenAI, task: dict) -> dict | None:
 
 
 def main():
-    client = OpenAI(
-        api_key=os.environ.get("DEEPSEEK_API_KEY"),
-        base_url="https://api.deepseek.com",
-        timeout=30,
-        max_retries=2,
-    )
+    load_dotenv()
+    api_key = os.environ.get("DEEPSEEK_API_KEY")
+    if not api_key:
+        raise SystemExit("请先在 .env 里设置 DEEPSEEK_API_KEY")
+    client = OpenAI(api_key=api_key, base_url="https://api.deepseek.com", timeout=30, max_retries=2)
 
     rows = []
     for task in FAILED_TASKS:
