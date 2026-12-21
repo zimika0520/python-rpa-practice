@@ -23,7 +23,7 @@ FAKE_ACCOUNTS = {
 def get_task_log(task_name: str) -> str:
     return FAKE_LOGS.get(task_name, f"没有找到任务 {task_name} 的日志")
 
-def get_account_status(account: str) -> str:#状态
+def get_account_status(account: str) -> str:
     return FAKE_ACCOUNTS.get(account, f"没有找到账号 {account}")
 
 #普通字典 .get()后就返回了key对应的value
@@ -100,7 +100,13 @@ def main():
             func = TOOL_FUNCTIONS.get(name)#字典才有.get()，对应键的value
             #（**args）关键词参数，键:值变成键=值传入
             #result是调用的日志或者账号状态
-            result = func(**args) if func else f"未知工具: {name}"
+            if func is None:#对照表查不到这个函数
+                result = f"未知工具: {name}"
+            else:
+                try:
+                    result = func(**args)
+                except Exception as e:#Exception是所有异常的基类
+                    result = f"工具出错: {type(e).__name__}: {e}"#先取出类型，然后再取出__name__
             print(f"[第 {step} 步] 调用 {name}({args}) -> {result!r}")#！r就是用repr()函数返回一个对象的string格式
             #第四个角色tool写入messages
             messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
