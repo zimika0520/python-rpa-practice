@@ -71,6 +71,29 @@ TOOLS = [
 #把提示词和最大步数提到外面变成全局变量
 SYSTEM_PROMPT = "你是RPA运维助手,需要时先调用工具查日志,再回答。"
 MAX_STEPS = 5
+MAX_TURNS = 10 #轮
+
+
+ 
+#trim修剪 收下一个列表，返回一个可能变短的列表，根据max_turns
+def trim_messages(messages: list) -> list: 
+    """保留 system 和最近 MAX_TURNS 轮"""
+    #position位置,方位
+    #空列表，用来记位置
+    user_positions = [] 
+    #enumerate枚举
+    for i, m in enumerate(messages): 
+        #isinstance是不是...实例
+        #模型回复的是对象，代码用的字典
+        if isinstance(m, dict) and m["role"] == "user":  
+            #i是这条用户问题在messages里的下标
+            user_positions.append(i)
+
+    if len(user_positions) <= MAX_TURNS:
+        return messages
+
+    start = user_positions[-MAX_TURNS]#负数下标是从后往前数
+    return [messages[0]] + messages[start:] #slice切片
 
 
 def run_agent(client: OpenAI, messages: list) -> str:
@@ -78,6 +101,8 @@ def run_agent(client: OpenAI, messages: list) -> str:
     """处理一个用户问题，返回最终回答"""
     for step in range(1, MAX_STEPS + 1):
         response = client.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS)
+        #token
+        print(f"[第 {step} 步] 输入 {response.usage.prompt_tokens} tokens,输出 {response.usage.completion_tokens} tokens")
         msg = response.choices[0].message
         messages.append(msg) 
 
@@ -108,7 +133,7 @@ def main():
         raise SystemExit("请先在 .env 里设置 DEEPSEEK_API_KEY")
     client = OpenAI(api_key=api_key, base_url="https://api.deepseek.com", timeout=30, max_retries=2)
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    
+
     while True:
         #放在while里每次都会重置message
         #messages = [{"role": "system", "content": SYSTEM_PROMPT}]
@@ -119,6 +144,7 @@ def main():
         if not question:
             continue
         messages.append({"role": "user", "content": question})
+        messages = trim_messages(messages)
         answer = run_agent(client, messages)
         print(f"\nAgent: {answer}")
         print(f"(messages 现在有 {len(messages)} 条)")
